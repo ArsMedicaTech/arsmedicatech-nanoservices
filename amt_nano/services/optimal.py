@@ -131,12 +131,68 @@ class OptimalSchema:
         return payload
 
 
+class OptimalGraphSchema:
+    """
+    Shortest-path problem for the Optimal "graph" solver (dijkstra / bellman_ford / astar / bfs).
+    """
+
+    def __init__(
+        self,
+        problem_id: str,
+        edges: List[Any],
+        source: Any,
+        target: Any = None,
+        nodes: Optional[List[Any]] = None,
+        directed: bool = True,
+        algorithm: str = "auto",
+        options: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """
+        :param problem_id: The unique identifier for the problem.
+        :param edges: [from, to, weight] lists or {"from", "to", "weight"} objects (weight defaults to 1).
+        :param source: The start node.
+        :param target: A node, a list of nodes, or None for distances to every node.
+        :param nodes: Optional node ids, or objects with "id" plus x/y or lat/lon (needed for astar).
+        :param directed: False adds every edge in both directions.
+        :param algorithm: 'auto', 'dijkstra', 'bellman_ford', 'astar' or 'bfs'.
+        :param options: e.g. {"heuristic": "haversine", "heuristic_scale": 1.0, "include_paths": True}.
+        :return: None
+        """
+        self.problem_id = problem_id
+        self.edges = edges
+        self.source = source
+        self.target = target
+        self.nodes = nodes
+        self.directed = directed
+        self.algorithm = algorithm
+        self.options = options
+
+    def to_dict(self) -> Dict[str, Any]:
+        """
+        Converts the graph problem to the Optimal payload format.
+        :return: dict: The payload.
+        """
+        graph: Dict[str, Any] = {"directed": self.directed, "edges": self.edges}
+        if self.nodes is not None:
+            graph["nodes"] = self.nodes
+        payload: Dict[str, Any] = {
+            "meta": {"problem_id": self.problem_id, "solver": "graph", "algorithm": self.algorithm},
+            "graph": graph,
+            "source": self.source,
+        }
+        if self.target is not None:
+            payload["target"] = self.target
+        if self.options:
+            payload["options"] = self.options
+        return payload
+
+
 class OptimalService:
     """
     Service for interacting with the Optimal API to solve optimization problems.
     """
 
-    def __init__(self, url: str, api_key: str, schema: OptimalSchema) -> None:
+    def __init__(self, url: str, api_key: str, schema: "OptimalSchema | OptimalGraphSchema") -> None:
         """
         Initializes the OptimalService with the required parameters.
         :param url: The full URL of the Optimal /optimize endpoint (falls back to

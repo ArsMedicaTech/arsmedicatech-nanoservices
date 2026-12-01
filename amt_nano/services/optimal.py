@@ -194,12 +194,35 @@ class OptimalGraphSchema:
         return payload
 
 
+class OptimalPayloadSchema:
+    """
+    A payload already in Optimal's format, e.g. a staff roster ("solver": "roster") or a task /
+    appointment schedule ("solver": "schedule"). See the Optimal README for those shapes.
+    """
+
+    def __init__(self, payload: Dict[str, Any]) -> None:
+        """
+        :param payload: The full request body, including "meta": {"problem_id": ..., "solver": ...}.
+        :return: None
+        """
+        if not isinstance(payload.get("meta"), dict) or "solver" not in payload["meta"]:
+            raise ValueError("payload needs meta.solver")
+        self.payload = payload
+
+    def to_dict(self) -> Dict[str, Any]:
+        """
+        :return: dict: The payload, unchanged.
+        """
+        return self.payload
+
+
 class OptimalService:
     """
     Service for interacting with the Optimal API to solve optimization problems.
     """
 
-    def __init__(self, url: str, api_key: str, schema: "OptimalSchema | OptimalGraphSchema") -> None:
+    def __init__(self, url: str, api_key: str,
+                 schema: "OptimalSchema | OptimalGraphSchema | OptimalPayloadSchema") -> None:
         """
         Initializes the OptimalService with the required parameters.
         :param url: The full URL of the Optimal /optimize endpoint (falls back to

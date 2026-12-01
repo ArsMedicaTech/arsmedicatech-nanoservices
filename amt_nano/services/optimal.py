@@ -34,7 +34,7 @@ class OptimalServiceError(Exception):
             if isinstance(details, list):
                 self.details = [str(d) for d in details]
         text = f"Optimal service error: {status_code} - {message}"
-        if self.details:
+        if self.details and "; ".join(self.details) != str(message):
             text += " (" + "; ".join(self.details) + ")"
         super().__init__(text)
 

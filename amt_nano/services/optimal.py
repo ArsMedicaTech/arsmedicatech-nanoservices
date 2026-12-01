@@ -81,6 +81,7 @@ class OptimalSchema:
         constraints: List[Dict[str, Any]],
         initial_guess: Optional[List[float]] = None,
         options: Optional[Dict[str, Any]] = None,
+        sets: Optional[Dict[str, Any]] = None,
     ) -> None:
         """
         Initializes the schema for the optimization problem.
@@ -95,6 +96,9 @@ class OptimalSchema:
             server starts from the middle of each variable's bounds.
         :param options: dict: Optional solver options, e.g. {"time_limit": 10} for pulp_cbc
             or {"maxiter": 1000} for scipy_slsqp.
+        :param sets: dict: Optional index sets for indexed models, e.g.
+            {"nurses": ["ann", "bob"], "shifts": 3}; variables may then carry
+            "index": ["nurses", "shifts"] and constraints "forall": {"s": "shifts"}.
         :return: None
         """
         self.meta = meta
@@ -104,6 +108,7 @@ class OptimalSchema:
         self.constraints = constraints
         self.initial_guess = initial_guess
         self.options = options
+        self.sets = sets
 
     def to_dict(self) -> Dict[str, Any]:
         """
@@ -121,6 +126,8 @@ class OptimalSchema:
             payload["initial_guess"] = self.initial_guess
         if self.options:
             payload["options"] = self.options
+        if self.sets:
+            payload["sets"] = self.sets
         return payload
 
 

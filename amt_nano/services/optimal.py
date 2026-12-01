@@ -133,29 +133,34 @@ class OptimalSchema:
 
 class OptimalGraphSchema:
     """
-    Shortest-path problem for the Optimal "graph" solver (dijkstra / bellman_ford / astar / bfs).
+    Network problem for the Optimal "graph" solver: shortest paths (dijkstra / bellman_ford / astar /
+    bfs), minimum spanning trees, max flow / min cut, and bipartite assignment.
     """
 
     def __init__(
         self,
         problem_id: str,
         edges: List[Any],
-        source: Any,
+        source: Any = None,
         target: Any = None,
         nodes: Optional[List[Any]] = None,
         directed: bool = True,
         algorithm: str = "auto",
         options: Optional[Dict[str, Any]] = None,
+        problem: str = "shortest_path",
     ) -> None:
         """
         :param problem_id: The unique identifier for the problem.
-        :param edges: [from, to, weight] lists or {"from", "to", "weight"} objects (weight defaults to 1).
-        :param source: The start node.
-        :param target: A node, a list of nodes, or None for distances to every node.
+        :param edges: [from, to, weight] lists or {"from", "to", "weight"} objects (weight defaults to 1;
+            capacities for max_flow, costs for assignment).
+        :param source: The start node (shortest_path, max_flow).
+        :param target: shortest_path: a node, a list of nodes, or None for every node; max_flow: the sink.
         :param nodes: Optional node ids, or objects with "id" plus x/y or lat/lon (needed for astar).
         :param directed: False adds every edge in both directions.
         :param algorithm: 'auto', 'dijkstra', 'bellman_ford', 'astar' or 'bfs'.
-        :param options: e.g. {"heuristic": "haversine", "heuristic_scale": 1.0, "include_paths": True}.
+        :param options: e.g. {"heuristic": "haversine", "include_paths": True}; {"maximize": True} for
+            mst/assignment; {"left": [...]} to name assignment's left side explicitly.
+        :param problem: 'shortest_path', 'mst', 'max_flow' or 'assignment'.
         :return: None
         """
         self.problem_id = problem_id
@@ -166,6 +171,7 @@ class OptimalGraphSchema:
         self.directed = directed
         self.algorithm = algorithm
         self.options = options
+        self.problem = problem
 
     def to_dict(self) -> Dict[str, Any]:
         """
@@ -175,11 +181,12 @@ class OptimalGraphSchema:
         graph: Dict[str, Any] = {"directed": self.directed, "edges": self.edges}
         if self.nodes is not None:
             graph["nodes"] = self.nodes
-        payload: Dict[str, Any] = {
-            "meta": {"problem_id": self.problem_id, "solver": "graph", "algorithm": self.algorithm},
-            "graph": graph,
-            "source": self.source,
-        }
+        meta: Dict[str, Any] = {"problem_id": self.problem_id, "solver": "graph", "problem": self.problem}
+        if self.problem == "shortest_path":
+            meta["algorithm"] = self.algorithm
+        payload: Dict[str, Any] = {"meta": meta, "graph": graph}
+        if self.source is not None:
+            payload["source"] = self.source
         if self.target is not None:
             payload["target"] = self.target
         if self.options:
